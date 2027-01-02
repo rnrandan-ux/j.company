@@ -49,7 +49,7 @@ import ContactSection from '../components/ContactSection.vue'
 <style scoped>
 .hero {
   overflow: hidden;
-  padding: clamp(1.75rem, 3.5vw, 3.5rem) var(--page-gutter);
+  padding: clamp(1.25rem, 2.5vw, 2.5rem) var(--page-gutter);
   background: var(--color-forest);
   color: var(--color-on-dark);
 }
@@ -72,7 +72,7 @@ import ContactSection from '../components/ContactSection.vue'
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  margin-bottom: clamp(1rem, 2vw, 1.75rem);
+  margin-bottom: clamp(0.75rem, 1.3vw, 1.125rem);
   color: var(--color-sage-light);
 }
 .eyebrow::before {
@@ -91,7 +91,7 @@ import ContactSection from '../components/ContactSection.vue'
 .hero h1 em { color: var(--color-sage-light); font-weight: 500; }
 .hero-intro {
   max-width: 30rem;
-  margin: var(--space-4) 0 var(--space-6);
+  margin: var(--space-3) 0 var(--space-4);
   color: var(--color-on-dark-muted);
   font-size: clamp(1rem, 1.3vw, 1.2rem);
   line-height: 1.7;
@@ -128,7 +128,7 @@ import ContactSection from '../components/ContactSection.vue'
   position: relative;
   overflow: hidden;
   width: 100%;
-  height: clamp(18rem, 32vw, 32rem);
+  height: clamp(15rem, 27vw, 25rem);
   border: 1px solid var(--color-border-dark);
   background: var(--color-forest-panel);
 }
@@ -156,7 +156,7 @@ figcaption span:first-child::before {
   content: '';
 }
 .editorial-band {
-  padding: clamp(1.5rem, 3vw, 3rem) var(--page-gutter);
+  padding: clamp(1rem, 2vw, 1.75rem) var(--page-gutter);
   background: var(--color-forest-panel);
   color: var(--color-on-dark);
 }
@@ -184,7 +184,7 @@ figcaption span:first-child::before {
   .hero-content { padding: 0; }
   .hero-secondary { margin-top: var(--space-1); }
   .hero h1 { font-size: clamp(2.65rem, 10vw, 4.5rem); }
-  .art-frame { height: auto; aspect-ratio: 1.18; }
+  .art-frame { height: auto; aspect-ratio: 1.5; }
   .band-inner { align-items: start; flex-direction: column; }
 }
 </style>

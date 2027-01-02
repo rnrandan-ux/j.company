@@ -95,7 +95,7 @@ h2 em { color: var(--color-muted); }
 .team-intro {
   margin-top: var(--space-3);
   color: var(--color-muted);
-  line-height: 1.75;
+  line-height: 1.6;
 }
 
 .team-note {
@@ -110,7 +110,7 @@ h2 em { color: var(--color-muted); }
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 29rem), 1fr));
   gap: var(--content-gap);
-  margin: var(--space-6) 0 0;
+  margin: var(--space-4) 0 0;
   padding: 0;
   list-style: none;
 }
@@ -127,7 +127,7 @@ h2 em { color: var(--color-muted); }
 
 .portrait {
   position: relative;
-  min-height: 16rem;
+  min-height: 13.5rem;
   overflow: hidden;
   background: var(--color-sage);
 }

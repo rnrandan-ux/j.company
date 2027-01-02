@@ -2,8 +2,7 @@
 import { nextTick, onMounted, ref } from 'vue'
 import { RouterLink, RouterView } from 'vue-router'
 import BrandMark from './components/BrandMark.vue'
-import { contactSettings, loadContactSettings, whatsappUrl } from './data/contact.js'
-import { identificacaoOab } from './data/institutional.js'
+import { loadContactSettings, whatsappUrl } from './data/contact.js'
 
 const menuAberto = ref(false)
 const menuToggle = ref(null)
@@ -70,15 +69,12 @@ async function fecharMenuComEscape() {
         </nav>
         <div class="footer-contact">
           <h2>Contato</h2>
-          <a v-if="contactSettings.contactEmail" :href="`mailto:${contactSettings.contactEmail}`">{{ contactSettings.contactEmail }}</a>
-          <p v-else>E-mail institucional pendente de configuração.</p>
           <RouterLink v-if="whatsappUrl" :to="{ name: 'home', hash: '#contato' }">WhatsApp pelo formulário ↗</RouterLink>
           <RouterLink :to="{ name: 'home', hash: '#contato' }">Consultar canais de contato <span aria-hidden="true">↗</span></RouterLink>
         </div>
       </div>
       <div class="footer-bottom">
         <p>© {{ new Date().getFullYear() }} Juri Company. Todos os direitos reservados.</p>
-        <p>{{ identificacaoOab || 'Identificação e registro na OAB pendentes de confirmação.' }}</p>
         <RouterLink :to="{ name: 'home', hash: '#inicio' }">Voltar ao início ↑</RouterLink>
       </div>
     </footer>
@@ -103,15 +99,16 @@ async function fecharMenuComEscape() {
   z-index: 10;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: var(--space-4);
-  min-height: 72px;
-  padding: 0.5rem max(var(--page-gutter), calc((100vw - var(--content-width)) / 2));
+  width: 100%;
+  min-height: 64px;
+  padding: 0.35rem var(--page-gutter);
   border-bottom: 1px solid var(--color-border-dark);
   background: var(--color-forest);
 }
 .brand-link { display: inline-flex; flex: none; text-decoration: none; }
-.header nav { display: flex; align-items: center; gap: clamp(0.875rem, 2vw, 2rem); }
+.header nav { display: flex; align-items: center; gap: clamp(0.875rem, 1.7vw, 1.75rem); margin-left: auto; }
 .header nav a {
   display: inline-flex;
   align-items: center;
@@ -142,7 +139,7 @@ async function fecharMenuComEscape() {
 }
 
 .site-footer {
-  padding: clamp(2rem, 4vw, 4rem) var(--page-gutter) var(--space-4);
+  padding: clamp(1.5rem, 3vw, 2.75rem) var(--page-gutter) var(--space-3);
   background: var(--color-forest);
   color: var(--color-on-dark-muted);
   border-top: 1px solid var(--color-border-dark);
@@ -152,9 +149,9 @@ async function fecharMenuComEscape() {
   display: grid;
   grid-template-columns: 1.5fr 0.8fr 1fr;
   gap: var(--section-gap);
-  padding-bottom: clamp(1.5rem, 3vw, 2.5rem);
+  padding-bottom: var(--space-6);
 }
-.footer-brand p { max-width: 26rem; margin-top: var(--space-4); line-height: 1.65; }
+.footer-brand p { max-width: 26rem; margin-top: var(--space-3); line-height: 1.6; }
 .footer-nav, .footer-contact { display: flex; flex-direction: column; align-items: start; gap: var(--space-2); }
 .site-footer h2 {
   margin-bottom: var(--space-3);
@@ -178,12 +175,11 @@ async function fecharMenuComEscape() {
   border-top: 1px solid var(--color-border-dark);
   font-size: var(--font-size-sm);
 }
-.footer-bottom p:nth-child(2) { color: var(--color-sage-light); }
 .header :focus-visible, .site-footer :focus-visible { outline-color: var(--color-accent-light); }
 
 @media (max-width: 48rem) {
-  .header { min-height: 64px; }
-  .menu-toggle { display: inline-grid; place-items: center; }
+  .header { min-height: 60px; }
+  .menu-toggle { display: inline-grid; place-items: center; margin-left: auto; }
   .header nav {
     position: absolute;
     top: 100%;

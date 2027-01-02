@@ -2,27 +2,18 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { IncomingMessage, ServerResponse } from 'node:http'
 import { Duplex } from 'node:stream'
-import {
-  getContactSettings, publicContactSettings, validateContact, buildContactEmail, sendContactEmail,
-} from '../src/services/contact.service.js'
-import { buildWhatsappUrl } from '../../src/data/contact.js'
+import { getContactSettings, publicContactSettings } from '../src/services/contact.service.js'
+import { buildWhatsappUrl, validateContactField } from '../../src/data/contact.js'
 
 process.env.NODE_ENV = 'test'
 process.env.CORS_ORIGINS = 'https://example.test'
 process.env.TRUST_PROXY_HOPS = '0'
 const { createApiApp } = await import('../src/api.js')
-
-const settings = getContactSettings({
-  CONTACT_EMAIL: 'office@example.test',
-  EMAIL_FROM: 'Juri Company <sender@example.test>',
-  RESEND_API_KEY: 'test-key',
-  WHATSAPP_NUMBER: '5511999999999',
-})
+const settings = getContactSettings({ WHATSAPP_NUMBER: '5511999999999' })
 const contact = {
   nome: 'Pessoa de teste', email: 'visitor@example.test', telefone: '11999999999',
-  assunto: 'Consulta', mensagem: 'Texto <script> & detalhes', website: '',
+  assunto: 'Consulta & orientação', mensagem: 'Descrição de teste\nSegunda linha',
 }
-const key = '123e4567-e89b-42d3-a456-426614174000'
 
 async function request(app, path, { method = 'GET', headers = {}, body = '' } = {}) {
   const chunks = []
@@ -58,83 +49,44 @@ async function request(app, path, { method = 'GET', headers = {}, body = '' } = 
   return result
 }
 
-function post(app, data = contact, headers = {}) {
-  return request(app, '/api/contact', {
-    method: 'POST',
-    headers: { origin: 'https://example.test', 'content-type': 'application/json', 'idempotency-key': key, ...headers },
-    body: JSON.stringify(data),
-  })
-}
-
-test('configuração pública não expõe chave e valida o número brasileiro', () => {
-  const publicSettings = publicContactSettings(settings)
-  assert.equal(publicSettings.emailEnabled, true)
-  assert.equal(publicSettings.whatsappNumber, '5511999999999')
-  assert.doesNotMatch(JSON.stringify(publicSettings), /test-key|sender@example/)
+test('configuração pública contém somente o WhatsApp validado', async () => {
+  assert.deepEqual(publicContactSettings(settings), { whatsappNumber: '5511999999999' })
   assert.equal(getContactSettings({ WHATSAPP_NUMBER: '123' }).whatsappNumber, null)
-  assert.equal(publicContactSettings(getContactSettings({})).emailEnabled, false)
+  const app = createApiApp({ getSettings: () => settings })
+  const result = await request(app, '/api/contact-config')
+  assert.equal(result.status, 200)
+  assert.match(result.wire, /5511999999999/)
+  assert.doesNotMatch(result.wire, /emailEnabled|contactEmail/)
 })
 
-test('WhatsApp contém os campos codificados e recusa número inválido', () => {
+test('WhatsApp contém todos os campos codificados e recusa número inválido', () => {
   const url = new URL(buildWhatsappUrl(settings.whatsappNumber, contact))
   assert.equal(url.hostname, 'wa.me')
   assert.equal(url.pathname, '/5511999999999')
-  for (const value of [contact.nome, contact.email, contact.telefone, contact.assunto, contact.mensagem]) {
-    assert.ok(url.searchParams.get('text').includes(value))
-  }
+  for (const value of Object.values(contact)) assert.ok(url.searchParams.get('text').includes(value))
   assert.equal(buildWhatsappUrl('123', contact), null)
 })
 
-test('validação e mensagem HTML protegem campos e cabeçalhos', () => {
-  assert.deepEqual(validateContact(contact).errors, {})
-  assert.ok(validateContact({ ...contact, email: 'x', assunto: 'x\r\nBcc: x' }).errors.email)
-  assert.ok(validateContact({ ...contact, assunto: 'x\r\nBcc: x' }).errors.assunto)
-  assert.ok(validateContact({ ...contact, telefone: 123 }).errors.telefone)
-  assert.ok(validateContact({ ...contact, telefone: '' }, 'whatsapp').errors.telefone)
-  const mail = buildContactEmail(contact, settings)
-  assert.deepEqual(mail.to, [settings.contactEmail])
-  assert.equal(mail.reply_to, contact.email)
-  assert.match(mail.html, /&lt;script&gt; &amp;/)
-  assert.doesNotMatch(mail.html, /<script>/)
+test('formulário exige todos os campos e valida e-mail e telefone', () => {
+  for (const [field, value] of Object.entries(contact)) assert.equal(validateContactField(field, value), '')
+  for (const field of Object.keys(contact)) assert.ok(validateContactField(field, '  '))
+  assert.ok(validateContactField('email', 'invalido'))
+  assert.ok(validateContactField('telefone', 'abc'))
+  assert.ok(validateContactField('telefone', '123'))
+  assert.ok(validateContactField('telefone', '1'.repeat(16)))
 })
 
-test('Resend recebe chave de idempotência e falhas são propagadas', async () => {
-  let call
-  await sendContactEmail(contact, settings, key, async (url, options) => {
-    call = { url, options }
-    return { ok: true, json: async () => ({ id: 'test-id' }) }
+test('rota antiga de envio não aceita mensagens', async () => {
+  const app = createApiApp({ getSettings: () => settings })
+  const result = await request(app, '/api/contact', {
+    method: 'POST', headers: { origin: 'https://example.test', 'content-type': 'application/json' },
+    body: JSON.stringify(contact),
   })
-  assert.equal(call.url, 'https://api.resend.com/emails')
-  assert.equal(call.options.headers['Idempotency-Key'], `juri-contact/${key}`)
-  assert.equal(JSON.parse(call.options.body).reply_to, contact.email)
-  await assert.rejects(sendContactEmail(contact, settings, key, async () => ({ ok: false })))
-  await assert.rejects(sendContactEmail(contact, settings, key, async () => ({ ok: true, json: async () => ({}) })))
-})
-
-test('endpoint valida, envia apenas após confirmação e limita abuso', async () => {
-  let sent = 0
-  const app = createApiApp({ getSettings: () => settings, sendEmail: async () => { sent++ }, limit: 4 })
-  assert.equal((await request(app, '/api/contact-config')).status, 200)
-  assert.equal((await post(app, { ...contact, email: 'inválido' })).status, 400)
-  assert.equal((await post(app, { ...contact, website: 'spam' })).status, 400)
-  assert.equal((await post(app, contact, { origin: 'https://evil.test' })).status, 403)
-  assert.equal((await post(app)).status, 200)
-  assert.equal(sent, 1)
-  assert.equal((await post(app, contact, { 'idempotency-key': 'invalid' })).status, 400)
-  assert.equal((await post(app)).status, 429)
-})
-
-test('configuração ausente e falha do provedor não geram sucesso', async () => {
-  const unavailable = createApiApp({ getSettings: () => getContactSettings({}) })
-  assert.equal((await post(unavailable)).status, 503)
-  const failing = createApiApp({ getSettings: () => settings, sendEmail: async () => { throw new Error('secret') } })
-  const result = await post(failing)
-  assert.equal(result.status, 502)
-  assert.doesNotMatch(result.wire, /secret/)
+  assert.equal(result.status, 404)
 })
 
 test('entradas da Vercel exportam a API Express', async () => {
-  for (const entry of ['contact', 'contact-config', 'health']) {
+  for (const entry of ['contact-config', 'health']) {
     const { default: app } = await import(`../../api/${entry}.js`)
     assert.equal(typeof app, 'function')
     assert.equal((await request(app, '/api/health')).status, 200)

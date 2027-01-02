@@ -92,14 +92,14 @@ h2 em {
 .about-copy {
   padding-top: var(--space-2);
   color: var(--color-muted);
-  line-height: 1.75;
+  line-height: 1.6;
 }
 
 .about-rule {
   display: block;
   width: 3rem;
   height: 2px;
-  margin-bottom: var(--space-4);
+  margin-bottom: var(--space-3);
   background: var(--color-accent);
 }
 

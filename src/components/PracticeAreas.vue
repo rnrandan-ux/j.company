@@ -1,12 +1,8 @@
 <script setup>
-/* Exemplos editoriais pendentes de confirmação pelo escritório. */
 const areas = [
-  { nome: 'Direito Civil', descricao: 'Relações civis, obrigações e contratos.' },
-  { nome: 'Direito Empresarial', descricao: 'Questões jurídicas relacionadas a empresas e negócios.' },
-  { nome: 'Direito Trabalhista', descricao: 'Relações de trabalho e questões trabalhistas.' },
-  { nome: 'Direito de Família', descricao: 'Questões jurídicas no contexto das relações familiares.' },
-  { nome: 'Direito do Consumidor', descricao: 'Relações de consumo e seus aspectos jurídicos.' },
-  { nome: 'Direito Previdenciário', descricao: 'Questões relacionadas à previdência e aos benefícios.' },
+  { nome: 'Direito Previdenciário', descricao: 'Orientação sobre benefícios, aposentadorias e questões relacionadas à previdência.' },
+  { nome: 'Direito Tributário', descricao: 'Análise de questões fiscais e das obrigações tributárias de pessoas e empresas.' },
+  { nome: 'Digital & LGPD', descricao: 'Questões jurídicas no ambiente digital, privacidade e proteção de dados pessoais.' },
 ]
 </script>
 
@@ -18,9 +14,8 @@ const areas = [
           <p class="section-label"><span aria-hidden="true">02</span> Atuação</p>
           <h2 id="areas-titulo">Áreas de <em>atuação.</em></h2>
         </div>
-        <p class="practice-subtitle">Uma visão dos campos jurídicos a apresentar após a confirmação do escritório.</p>
+        <p class="practice-subtitle">Conheça os campos de atuação do escritório.</p>
       </div>
-      <p class="provisional-note">Conteúdo provisório. Áreas e descrições pendentes de confirmação antes da publicação.</p>
       <ul class="practice-grid">
         <li v-for="(area, index) in areas" :key="area.nome" class="practice-item">
           <span class="item-number" aria-hidden="true">{{ String(index + 1).padStart(2, '0') }}</span>
@@ -63,27 +58,22 @@ const areas = [
 h2 { color: var(--color-on-dark); font-size: clamp(2.5rem, 5vw, 5rem); font-weight: 500; letter-spacing: -0.035em; }
 h2 em { color: var(--color-sage-light); }
 .practice-subtitle { max-width: 27rem; line-height: 1.7; }
-.provisional-note {
-  margin-top: var(--space-4);
-  padding-left: var(--space-4);
-  border-left: 2px solid var(--color-emerald-light);
-  color: var(--color-on-dark-muted);
-  font-size: var(--font-size-sm);
-}
 .practice-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: var(--section-gap);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--content-gap);
   margin: var(--space-6) 0 0;
   padding: 0;
   list-style: none;
 }
 .practice-item {
   display: grid;
-  grid-template-columns: 2.5rem minmax(0, 1fr);
-  gap: var(--space-4);
-  padding: var(--space-4) 0;
-  border-top: 1px solid var(--color-border-dark);
+  grid-template-columns: 1fr;
+  align-content: start;
+  gap: var(--space-2);
+  padding: var(--card-padding);
+  border: 1px solid var(--color-border-dark);
+  background: var(--color-forest-panel);
 }
 .item-number {
   padding-top: 0.35rem;
@@ -94,8 +84,11 @@ h2 em { color: var(--color-sage-light); }
 }
 h3 { color: var(--color-on-dark); font-size: clamp(1.65rem, 2.5vw, 2.4rem); font-weight: 500; }
 .practice-item p { margin-top: var(--space-2); line-height: 1.65; }
-@media (max-width: 44rem) {
+@media (max-width: 48rem) {
   .practice-heading { align-items: start; flex-direction: column; gap: var(--space-4); }
-  .practice-grid { grid-template-columns: 1fr; margin-top: var(--space-4); }
+  .practice-grid { margin-top: var(--space-4); }
+}
+@media (max-width: 42rem) {
+  .practice-grid { grid-template-columns: 1fr; }
 }
 </style>
