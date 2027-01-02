@@ -1,4 +1,5 @@
 import { computed, reactive } from 'vue'
+import { containsPrivateIdentifiers } from '../../shared/contact.js'
 export { contactFields, contactSubjects, validateContactField } from '../../shared/contact.js'
 
 export const contactSettings = reactive({
@@ -24,12 +25,17 @@ export async function loadContactSettings() {
 
 export function buildWhatsappUrl(number, contact) {
   if (!/^55[1-9]\d\d{8,9}$/.test(number || '')) return null
+  if (typeof contact?.nome !== 'string' || typeof contact?.assunto !== 'string' ||
+      typeof contact?.mensagem !== 'string') return null
+  if ([contact.nome, contact.assunto, contact.mensagem].some(containsPrivateIdentifiers)) return null
   const message = [
     'Olá! Gostaria de obter mais informações sobre um atendimento jurídico.',
     '',
-    `Meu nome é ${contact.nome.trim()} e gostaria de conversar sobre: ${contact.assunto.trim()}.`,
+    `Meu nome é ${contact.nome.trim()}.`,
     '',
-    'Fico no aguardo. Obrigado(a)!',
+    `Assunto: ${contact.assunto.trim()}`,
+    '',
+    `Mensagem: ${contact.mensagem}`,
   ].join('\n')
   return `https://wa.me/${number}?text=${encodeURIComponent(message)}`
 }

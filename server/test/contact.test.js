@@ -63,20 +63,29 @@ test('configuração pública contém somente o WhatsApp validado', async () => 
 })
 
 test('WhatsApp contém exatamente a mensagem solicitada e recusa número inválido', () => {
-  const url = new URL(buildWhatsappUrl(settings.whatsappNumber, contact))
+  const mensagem = 'Dúvida sobre a ação: revisão, prazos & valores?\nSegunda linha — 50% + correção.\n\nÚltima linha #1.'
+  const url = new URL(buildWhatsappUrl(settings.whatsappNumber, { ...contact, mensagem }))
   assert.equal(url.hostname, 'wa.me')
   assert.equal(url.pathname, '/5511999999999')
   assert.equal(url.searchParams.get('text'), [
     'Olá! Gostaria de obter mais informações sobre um atendimento jurídico.',
     '',
-    'Meu nome é Pessoa de teste e gostaria de conversar sobre: Consulta jurídica.',
+    'Meu nome é Pessoa de teste.',
     '',
-    'Fico no aguardo. Obrigado(a)!',
+    'Assunto: Consulta jurídica',
+    '',
+    `Mensagem: ${mensagem}`,
   ].join('\n'))
-  for (const value of [contact.cpf, '12345678909', contact.email, contact.mensagem]) {
+  for (const value of [contact.cpf, '12345678909', contact.email]) {
     assert.ok(!url.searchParams.get('text').includes(value))
   }
   assert.equal(buildWhatsappUrl('123', contact), null)
+  assert.equal(buildWhatsappUrl(settings.whatsappNumber, { ...contact, mensagem: undefined }), null)
+  for (const mensagem of ['Meu CPF é 123.456.789-09', 'Responda para visitor@example.test']) {
+    assert.ok(validateContactField('mensagem', mensagem))
+    assert.equal(buildWhatsappUrl(settings.whatsappNumber, { ...contact, mensagem }), null)
+  }
+  assert.equal(buildWhatsappUrl(settings.whatsappNumber, { ...contact, nome: 'visitor@example.test' }), null)
 })
 
 test('formulário exige os cinco campos e valida CPF, e-mail e assunto', () => {

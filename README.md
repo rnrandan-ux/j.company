@@ -43,7 +43,7 @@ Copie `server/.env.example` para `server/.env` em desenvolvimento. Configure as 
 | `BLOB_STORE_ID` | Identificador do armazenamento privado conectado ao projeto Vercel. |
 | `BLOB_READ_WRITE_TOKEN` | Alternativa de autenticação do Blob em ambiente local ou fora da Vercel. Somente no servidor. |
 
-O formulário valida nome, assunto, CPF, e-mail e mensagem. `POST /api/contact` valida os campos novamente e grava o registro criptografado com AES-256-GCM em um Blob privado. Após a confirmação, o WhatsApp abre somente com nome e assunto. O visitante revisa e envia a mensagem no aplicativo ou WhatsApp Web. `GET /api/contact-config` disponibiliza o número institucional e o estado da configuração. Não há envio de e-mails.
+O formulário valida nome, assunto, CPF, e-mail e mensagem. `POST /api/contact` valida os campos novamente e grava o registro criptografado com AES-256-GCM em um Blob privado. Após a confirmação, o WhatsApp abre com nome, assunto e mensagem. Os campos CPF e e-mail ficam fora do link. O visitante revisa e envia a mensagem no aplicativo ou WhatsApp Web. `GET /api/contact-config` disponibiliza o número institucional e o estado da configuração. Não há envio de e-mails.
 
 ### Registro interno
 

@@ -100,7 +100,7 @@ async function enviarFormulario() {
       <form id="formulario-contato" ref="formularioRef" class="contact-form" aria-describedby="form-instrucoes" novalidate @submit.prevent="enviarFormulario">
         <h3>Formulário de contato</h3>
         <p class="form-intro" id="form-instrucoes">
-          Todos os campos são obrigatórios. Seus dados serão registrados internamente para atendimento. O WhatsApp receberá apenas seu nome e o assunto na mensagem pronta.
+          Todos os campos são obrigatórios. Seus dados serão registrados internamente para atendimento. O WhatsApp receberá seu nome, assunto e mensagem. Não inclua CPF ou e-mail no texto da mensagem.
         </p>
 
         <p v-if="contactSettings.status === 'loading'" class="form-intro" role="status">Carregando canais de atendimento…</p>

@@ -21,13 +21,21 @@ export function validCpf(value) {
   return true
 }
 
+export function containsPrivateIdentifiers(value) {
+  if (typeof value !== 'string') return false
+  if (/[^\s@]+@[^\s@]+\.[^\s@]+/.test(value)) return true
+  const candidates = value.match(/\b(?:\d{3}\.\d{3}\.\d{3}-\d{2}|\d{11})\b/g) || []
+  return candidates.some(validCpf)
+}
+
 export function validateContactField(field, value) {
   const text = typeof value === 'string' ? value.trim() : ''
-  if (field === 'nome' && (!text || text.length > 150 || /[\u0000-\u001f\u007f]/.test(text))) return 'Informe um nome válido de até 150 caracteres.'
+  if (field === 'nome' && (!text || text.length > 150 || /[\u0000-\u001f\u007f]/.test(text) || containsPrivateIdentifiers(text))) return 'Informe um nome válido de até 150 caracteres.'
   if (field === 'assunto' && !contactSubjects.includes(text)) return 'Selecione um assunto válido.'
   if (field === 'cpf' && !validCpf(text)) return 'Informe um CPF válido.'
   if (field === 'email' && (text.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text))) return 'Informe um e-mail válido.'
   if (field === 'mensagem' && (!text || text.length > 3000 || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(text))) return 'Informe uma mensagem de até 3000 caracteres.'
+  if (field === 'mensagem' && containsPrivateIdentifiers(text)) return 'Retire o CPF ou e-mail do texto antes de continuar.'
   return ''
 }
 
