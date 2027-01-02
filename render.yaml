@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: juri-company
+    runtime: node
+    plan: starter
+    buildCommand: npm ci --include=dev && npm ci --prefix server && npm run build
+    startCommand: npm --prefix server run start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 24.24.0
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY_HOPS
+        value: "1"
+      - key: VITE_DEVTOOLS
+        value: "false"

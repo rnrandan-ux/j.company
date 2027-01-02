@@ -26,5 +26,10 @@ export default defineConfig([
 
   ...pluginOxlint.buildFromOxlintConfigFile('.oxlintrc.json'),
 
+  {
+    files: ['server/**/*.js'],
+    languageOptions: { globals: globals.node },
+  },
+
   skipFormatting,
 ])

@@ -12,12 +12,29 @@ const router = createRouter({
     {
       path: '/about',
       name: 'about',
-      // route level code-splitting
-      // this generates a separate chunk (About.[hash].js) for this route
-      // which is lazy-loaded when the route is visited.
-      component: () => import('../views/AboutView.vue'),
+      redirect: { name: 'home', hash: '#sobre' },
+    },
+    {
+      path: '/:pathMatch(.*)*',
+      name: 'not-found',
+      component: () => import('../views/NotFoundView.vue'),
     },
   ],
+  scrollBehavior(to, from, savedPosition) {
+    if (savedPosition) return savedPosition
+    if (to.hash) {
+      const element = document.getElementById(to.hash.slice(1))
+      if (element) {
+        const top = Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0
+        return { el: element, top }
+      }
+    }
+    if (to.path !== from.path) return { top: 0 }
+  },
+})
+
+router.afterEach((to) => {
+  document.title = to.name === 'not-found' ? 'Página não encontrada | Juri Company' : 'Juri Company | Advocacia'
 })
 
 export default router
