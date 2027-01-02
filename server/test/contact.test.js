@@ -59,11 +59,20 @@ test('configuração pública contém somente o WhatsApp validado', async () => 
   assert.doesNotMatch(result.wire, /emailEnabled|contactEmail/)
 })
 
-test('WhatsApp contém todos os campos codificados e recusa número inválido', () => {
+test('WhatsApp contém exatamente a mensagem solicitada e recusa número inválido', () => {
   const url = new URL(buildWhatsappUrl(settings.whatsappNumber, contact))
   assert.equal(url.hostname, 'wa.me')
   assert.equal(url.pathname, '/5511999999999')
-  for (const value of Object.values(contact)) assert.ok(url.searchParams.get('text').includes(value))
+  assert.equal(url.searchParams.get('text'), [
+    'Olá! Gostaria de obter mais informações sobre um atendimento jurídico.',
+    '',
+    'Meu nome é Pessoa de teste e gostaria de conversar sobre: Consulta & orientação.',
+    '',
+    'Fico no aguardo. Obrigado(a)!',
+  ].join('\n'))
+  for (const value of [contact.telefone, contact.email, contact.mensagem]) {
+    assert.ok(!url.searchParams.get('text').includes(value))
+  }
   assert.equal(buildWhatsappUrl('123', contact), null)
 })
 

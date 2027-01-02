@@ -42,12 +42,11 @@ export function validateContactField(field, value) {
 export function buildWhatsappUrl(number, contact) {
   if (!/^55[1-9]\d\d{8,9}$/.test(number || '')) return null
   const message = [
-    'Olá, Juri Company. Gostaria de atendimento.',
-    `Nome: ${contact.nome.trim()}`,
-    `Telefone: ${contact.telefone.trim()}`,
-    `E-mail: ${contact.email.trim()}`,
-    `Assunto: ${contact.assunto.trim()}`,
-    '', contact.mensagem.trim(),
+    'Olá! Gostaria de obter mais informações sobre um atendimento jurídico.',
+    '',
+    `Meu nome é ${contact.nome.trim()} e gostaria de conversar sobre: ${contact.assunto.trim()}.`,
+    '',
+    'Fico no aguardo. Obrigado(a)!',
   ].join('\n')
   return `https://wa.me/${number}?text=${encodeURIComponent(message)}`
 }
