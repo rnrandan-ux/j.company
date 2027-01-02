@@ -1,7 +1,8 @@
 import { computed, reactive } from 'vue'
+export { contactFields, contactSubjects, validateContactField } from '../../shared/contact.js'
 
 export const contactSettings = reactive({
-  status: 'loading', whatsappNumber: null,
+  status: 'loading', whatsappNumber: null, recordingEnabled: false,
 })
 
 export const whatsappUrl = computed(() => contactSettings.whatsappNumber
@@ -14,29 +15,11 @@ export async function loadContactSettings() {
     if (!response.ok) throw new Error('Configuração indisponível.')
     const data = await response.json()
     contactSettings.whatsappNumber = /^55[1-9]\d\d{8,9}$/.test(data.whatsappNumber || '') ? data.whatsappNumber : null
+    contactSettings.recordingEnabled = data.recordingEnabled === true
     contactSettings.status = 'ready'
   } catch {
     contactSettings.status = 'error'
   }
-}
-
-export function validateContactField(field, value) {
-  const text = value.trim()
-  if (field === 'nome' && !text) return 'Informe seu nome.'
-  if (field === 'email') {
-    if (!text) return 'Informe seu e-mail.'
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text)) return 'Informe um e-mail válido.'
-  }
-  if (field === 'telefone') {
-    if (!text) return 'Informe seu telefone para o WhatsApp.'
-    const digits = text.replace(/\D/g, '')
-    if (!/^[+\d\s().-]+$/.test(text) || digits.length < 8 || digits.length > 15) {
-      return 'Informe um telefone válido.'
-    }
-  }
-  if (field === 'assunto' && !text) return 'Informe o assunto.'
-  if (field === 'mensagem' && !text) return 'Escreva sua descrição.'
-  return ''
 }
 
 export function buildWhatsappUrl(number, contact) {

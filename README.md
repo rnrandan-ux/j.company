@@ -38,8 +38,25 @@ Copie `server/.env.example` para `server/.env` em desenvolvimento. Configure as 
 | Variável | Finalidade |
 | --- | --- |
 | `WHATSAPP_NUMBER` | Número institucional brasileiro, 55 + DDD + número, somente dígitos. |
+| `CONTACT_RECORD_KEY` | Chave aleatória de 32 bytes em base64 para criptografia dos registros. Somente no servidor. |
+| `CONTACT_RECORD_RETENTION_DAYS` | Prazo de retenção definido pelo escritório, de 1 a 730 dias. |
+| `BLOB_STORE_ID` | Identificador do armazenamento privado conectado ao projeto Vercel. |
+| `BLOB_READ_WRITE_TOKEN` | Alternativa de autenticação do Blob em ambiente local ou fora da Vercel. Somente no servidor. |
 
-O formulário valida nome, telefone, e-mail, assunto e descrição e abre uma conversa preenchida no WhatsApp. O visitante revisa e envia a mensagem no aplicativo ou WhatsApp Web. `GET /api/contact-config` disponibiliza o número institucional. Não há endpoint de envio de mensagens por e-mail.
+O formulário valida nome, assunto, CPF, e-mail e mensagem. `POST /api/contact` valida os campos novamente e grava o registro criptografado com AES-256-GCM em um Blob privado. Após a confirmação, o WhatsApp abre somente com nome e assunto. O visitante revisa e envia a mensagem no aplicativo ou WhatsApp Web. `GET /api/contact-config` disponibiliza o número institucional e o estado da configuração. Não há envio de e-mails.
+
+### Registro interno
+
+Na Vercel, crie e conecte um **Blob privado** ao projeto e configure `CONTACT_RECORD_KEY` como uma chave de 32 bytes aleatórios codificados em base64. Guarde a chave em um gerenciador de segredos com acesso restrito e mantenha uma cópia segura para recuperar os registros. O SDK usa a autenticação OIDC da Vercel quando o armazenamento está conectado. Fora da Vercel, configure o token privado no ambiente do servidor. Sem configuração válida, o formulário não libera o envio.
+
+Antes de ativar a coleta, defina responsáveis, finalidade e prazo de retenção. O prazo configurado é enviado ao Blob para expiração automática. Restrinja o acesso ao Blob e à chave. A exclusão e a rotação de chaves precisam considerar os registros existentes. Configure também limitação de requisições no WAF da hospedagem, pois o limitador do Express é por instância.
+
+Para consulta administrativa em terminal privado, com as credenciais e a chave disponíveis apenas no ambiente local, execute em `server/` os comandos abaixo. A consulta por UUID exibe dados pessoais na tela. Evite terminais gravados e não compartilhe a saída.
+
+```sh
+node --env-file=.env scripts/read-contact-record.js list
+node --env-file=.env scripts/read-contact-record.js <UUID>
+```
 
 Os arquivos `.env` e `.env.*` são ignorados pelo Git, com exceção de `.env.example`. Configure `WHATSAPP_NUMBER` no backend ou no painel da hospedagem.
 

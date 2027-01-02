@@ -1,14 +1,15 @@
 <script setup>
 import { nextTick, reactive, ref } from 'vue'
 
-import { buildWhatsappUrl, contactSettings, loadContactSettings, validateContactField, whatsappUrl } from '../data/contact.js'
+import { buildWhatsappUrl, contactFields, contactSettings, contactSubjects, loadContactSettings, validateContactField, whatsappUrl } from '../data/contact.js'
 
-const formulario = reactive({ nome: '', email: '', telefone: '', assunto: '', mensagem: '' })
+const formulario = reactive({ nome: '', assunto: '', cpf: '', email: '', mensagem: '' })
 const erros = reactive({})
 const formularioRef = ref(null)
 const tentouValidar = ref(false)
 const feedback = ref(null)
 const whatsappDraft = ref(null)
+const registrando = ref(false)
 
 function validarCampo(campo) {
   return validateContactField(campo, formulario[campo])
@@ -26,11 +27,11 @@ async function selecionarWhatsapp() {
 }
 
 async function enviarFormulario() {
-  if (!whatsappUrl.value) return
+  if (!whatsappUrl.value || !contactSettings.recordingEnabled || registrando.value) return
   tentouValidar.value = true
   feedback.value = null
   whatsappDraft.value = null
-  const campos = Object.keys(formulario)
+  const campos = contactFields
   for (const campo of campos) erros[campo] = validarCampo(campo)
   const primeiroInvalido = campos.find((campo) => erros[campo])
   if (primeiroInvalido) {
@@ -38,10 +39,38 @@ async function enviarFormulario() {
     formularioRef.value?.elements.namedItem(primeiroInvalido)?.focus()
     return
   }
-  whatsappDraft.value = buildWhatsappUrl(contactSettings.whatsappNumber, formulario)
-  if (!whatsappDraft.value) return
-  window.open(whatsappDraft.value, '_blank', 'noopener,noreferrer')
-  feedback.value = { type: 'status', message: 'Revise e envie a mensagem no WhatsApp. Se a conversa não abrir, use o link abaixo.' }
+  const url = buildWhatsappUrl(contactSettings.whatsappNumber, formulario)
+  if (!url) return
+  const janela = window.open('about:blank', '_blank')
+  if (janela) janela.opener = null
+  registrando.value = true
+  try {
+    const response = await fetch('/api/contact', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(formulario),
+      signal: AbortSignal.timeout(15000),
+    })
+    const result = await response.json()
+    if (!response.ok || result.status !== 'ok') {
+      if (result.errors) {
+        for (const campo of campos) if (result.errors[campo]) erros[campo] = result.errors[campo]
+      }
+      throw new Error('Registro não confirmado.')
+    }
+    whatsappDraft.value = url
+    try {
+      if (janela && !janela.closed) janela.location.replace(url)
+    } catch {
+      janela?.close()
+    }
+    feedback.value = { type: 'status', message: 'Contato registrado. Revise a mensagem no WhatsApp. Se a conversa não abrir, use o link abaixo.' }
+  } catch {
+    janela?.close()
+    feedback.value = { type: 'alert', message: 'Não foi possível confirmar o registro. Tente novamente.' }
+  } finally {
+    registrando.value = false
+  }
 }
 </script>
 
@@ -49,7 +78,7 @@ async function enviarFormulario() {
   <section id="contato" class="contact-section" aria-labelledby="contato-titulo">
     <div class="contact-inner">
       <div class="contact-info">
-        <p class="contact-label"><span aria-hidden="true">04</span> Fale conosco</p>
+        <p class="contact-label"><span aria-hidden="true">03</span> Fale conosco</p>
         <h2 id="contato-titulo">Canais de <em>contato.</em></h2>
         <p class="contact-intro">
           Preencha o formulário para preparar uma conversa com o escritório pelo WhatsApp.
@@ -71,7 +100,7 @@ async function enviarFormulario() {
       <form id="formulario-contato" ref="formularioRef" class="contact-form" aria-describedby="form-instrucoes" novalidate @submit.prevent="enviarFormulario">
         <h3>Formulário de contato</h3>
         <p class="form-intro" id="form-instrucoes">
-          Os campos marcados com * são obrigatórios. Você poderá revisar a mensagem no WhatsApp antes de enviá-la.
+          Todos os campos são obrigatórios. Seus dados serão registrados internamente para atendimento. O WhatsApp receberá apenas seu nome e o assunto na mensagem pronta.
         </p>
 
         <p v-if="contactSettings.status === 'loading'" class="form-intro" role="status">Carregando canais de atendimento…</p>
@@ -82,6 +111,9 @@ async function enviarFormulario() {
           <p v-if="contactSettings.status === 'ready' && !whatsappUrl" class="form-alert" role="alert">
             O número institucional do WhatsApp está indisponível.
           </p>
+          <p v-else-if="contactSettings.status === 'ready' && !contactSettings.recordingEnabled" class="form-alert" role="alert">
+            O registro interno está temporariamente indisponível.
+          </p>
         <div class="form-grid">
           <div class="field">
             <label for="contato-nome">Nome *</label>
@@ -90,25 +122,28 @@ async function enviarFormulario() {
             <p v-if="erros.nome" id="erro-nome" class="field-error">{{ erros.nome }}</p>
           </div>
           <div class="field">
+            <label for="contato-assunto">Assunto *</label>
+            <select id="contato-assunto" v-model="formulario.assunto" name="assunto" required
+              :aria-invalid="!!erros.assunto" :aria-describedby="erros.assunto ? 'erro-assunto' : undefined" @change="aoEditar('assunto')">
+              <option disabled value="">Selecione um assunto</option>
+              <option v-for="assunto in contactSubjects" :key="assunto" :value="assunto">{{ assunto }}</option>
+            </select>
+            <p v-if="erros.assunto" id="erro-assunto" class="field-error">{{ erros.assunto }}</p>
+          </div>
+          <div class="field">
+            <label for="contato-cpf">CPF *</label>
+            <input id="contato-cpf" v-model="formulario.cpf" name="cpf" inputmode="numeric" autocomplete="off" maxlength="14" required
+              :aria-invalid="!!erros.cpf" :aria-describedby="erros.cpf ? 'erro-cpf' : undefined" @input="aoEditar('cpf')" />
+            <p v-if="erros.cpf" id="erro-cpf" class="field-error">{{ erros.cpf }}</p>
+          </div>
+          <div class="field">
             <label for="contato-email">E-mail *</label>
             <input id="contato-email" v-model="formulario.email" name="email" type="email" autocomplete="email" maxlength="254" required
               :aria-invalid="!!erros.email" :aria-describedby="erros.email ? 'erro-email' : undefined" @input="aoEditar('email')" />
             <p v-if="erros.email" id="erro-email" class="field-error">{{ erros.email }}</p>
           </div>
-          <div class="field">
-            <label for="contato-telefone">Telefone *</label>
-            <input id="contato-telefone" v-model="formulario.telefone" name="telefone" type="tel" autocomplete="tel" maxlength="30" required
-              :aria-invalid="!!erros.telefone" :aria-describedby="erros.telefone ? 'erro-telefone' : undefined" @input="aoEditar('telefone')" />
-            <p v-if="erros.telefone" id="erro-telefone" class="field-error">{{ erros.telefone }}</p>
-          </div>
-          <div class="field">
-            <label for="contato-assunto">Assunto *</label>
-            <input id="contato-assunto" v-model="formulario.assunto" name="assunto" maxlength="200" required
-              :aria-invalid="!!erros.assunto" :aria-describedby="erros.assunto ? 'erro-assunto' : undefined" @input="aoEditar('assunto')" />
-            <p v-if="erros.assunto" id="erro-assunto" class="field-error">{{ erros.assunto }}</p>
-          </div>
           <div class="field field-wide">
-            <label for="contato-mensagem">Descrição *</label>
+            <label for="contato-mensagem">Mensagem *</label>
             <textarea id="contato-mensagem" v-model="formulario.mensagem" name="mensagem" rows="5" maxlength="3000" required
               :aria-invalid="!!erros.mensagem" :aria-describedby="erros.mensagem ? 'erro-mensagem' : undefined" @input="aoEditar('mensagem')"></textarea>
             <p v-if="erros.mensagem" id="erro-mensagem" class="field-error">{{ erros.mensagem }}</p>
@@ -121,8 +156,8 @@ async function enviarFormulario() {
         <p v-if="feedback" :class="feedback.type === 'alert' ? 'form-alert' : 'form-success'" :role="feedback.type">
           {{ feedback.message }}
         </p>
-        <button class="submit-button" type="submit" :disabled="!whatsappUrl">
-          Continuar no WhatsApp <span aria-hidden="true">↗</span>
+        <button class="submit-button" type="submit" :disabled="!whatsappUrl || !contactSettings.recordingEnabled || registrando">
+          {{ registrando ? 'Registrando…' : 'Continuar no WhatsApp' }} <span aria-hidden="true">↗</span>
         </button>
         <a v-if="whatsappDraft" class="submit-button draft-link" :href="whatsappDraft" target="_blank" rel="noopener noreferrer">Abrir conversa ↗</a>
         </fieldset>
@@ -203,7 +238,7 @@ h2 em { color: var(--color-muted); }
 .field-wide { grid-column: 1 / -1; }
 .field label { display: block; margin-bottom: var(--space-2); color: var(--color-forest); font-size: 0.875rem; font-weight: 600; }
 .field label span { color: var(--color-muted); font-weight: 400; }
-.field input, .field textarea {
+.field input, .field textarea, .field select {
   display: block;
   width: 100%;
   min-height: 44px;

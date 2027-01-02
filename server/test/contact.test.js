@@ -3,16 +3,19 @@ import assert from 'node:assert/strict'
 import { IncomingMessage, ServerResponse } from 'node:http'
 import { Duplex } from 'node:stream'
 import { getContactSettings, publicContactSettings } from '../src/services/contact.service.js'
-import { buildWhatsappUrl, validateContactField } from '../../src/data/contact.js'
+import { decryptContactRecord, recordingConfigured, storeContactRecord } from '../src/services/contact-record.service.js'
+import { buildWhatsappUrl } from '../../src/data/contact.js'
+import { contactFields, contactSubjects, validateContact, validateContactField, validCpf } from '../../shared/contact.js'
 
 process.env.NODE_ENV = 'test'
 process.env.CORS_ORIGINS = 'https://example.test'
 process.env.TRUST_PROXY_HOPS = '0'
 const { createApiApp } = await import('../src/api.js')
-const settings = getContactSettings({ WHATSAPP_NUMBER: '5511999999999' })
+const environment = { WHATSAPP_NUMBER: '5511999999999', CONTACT_RECORD_KEY: Buffer.alloc(32, 7).toString('base64'), CONTACT_RECORD_RETENTION_DAYS: '30', BLOB_READ_WRITE_TOKEN: 'test-token' }
+const settings = getContactSettings(environment)
 const contact = {
-  nome: 'Pessoa de teste', email: 'visitor@example.test', telefone: '11999999999',
-  assunto: 'Consulta & orientação', mensagem: 'Descrição de teste\nSegunda linha',
+  nome: 'Pessoa de teste', assunto: 'Consulta jurídica', cpf: '123.456.789-09',
+  email: 'visitor@example.test', mensagem: 'Descrição de teste\nSegunda linha',
 }
 
 async function request(app, path, { method = 'GET', headers = {}, body = '' } = {}) {
@@ -50,7 +53,7 @@ async function request(app, path, { method = 'GET', headers = {}, body = '' } = 
 }
 
 test('configuração pública contém somente o WhatsApp validado', async () => {
-  assert.deepEqual(publicContactSettings(settings), { whatsappNumber: '5511999999999' })
+  assert.deepEqual(publicContactSettings(settings), { whatsappNumber: '5511999999999', recordingEnabled: true })
   assert.equal(getContactSettings({ WHATSAPP_NUMBER: '123' }).whatsappNumber, null)
   const app = createApiApp({ getSettings: () => settings })
   const result = await request(app, '/api/contact-config')
@@ -66,36 +69,71 @@ test('WhatsApp contém exatamente a mensagem solicitada e recusa número inváli
   assert.equal(url.searchParams.get('text'), [
     'Olá! Gostaria de obter mais informações sobre um atendimento jurídico.',
     '',
-    'Meu nome é Pessoa de teste e gostaria de conversar sobre: Consulta & orientação.',
+    'Meu nome é Pessoa de teste e gostaria de conversar sobre: Consulta jurídica.',
     '',
     'Fico no aguardo. Obrigado(a)!',
   ].join('\n'))
-  for (const value of [contact.telefone, contact.email, contact.mensagem]) {
+  for (const value of [contact.cpf, '12345678909', contact.email, contact.mensagem]) {
     assert.ok(!url.searchParams.get('text').includes(value))
   }
   assert.equal(buildWhatsappUrl('123', contact), null)
 })
 
-test('formulário exige todos os campos e valida e-mail e telefone', () => {
+test('formulário exige os cinco campos e valida CPF, e-mail e assunto', () => {
   for (const [field, value] of Object.entries(contact)) assert.equal(validateContactField(field, value), '')
-  for (const field of Object.keys(contact)) assert.ok(validateContactField(field, '  '))
+  assert.deepEqual(Object.keys(contact), [...contactFields])
+  assert.equal(contactSubjects.length, 5)
+  for (const field of contactFields) assert.ok(validateContactField(field, '  '))
   assert.ok(validateContactField('email', 'invalido'))
-  assert.ok(validateContactField('telefone', 'abc'))
-  assert.ok(validateContactField('telefone', '123'))
-  assert.ok(validateContactField('telefone', '1'.repeat(16)))
+  assert.ok(validateContactField('assunto', 'Área não listada'))
+  assert.equal(validCpf('12345678909'), true)
+  assert.equal(validCpf('11111111111'), false)
+  assert.equal(validCpf('12345678900'), false)
+  assert.equal(validateContact(contact).contact.cpf, '12345678909')
 })
 
-test('rota antiga de envio não aceita mensagens', async () => {
-  const app = createApiApp({ getSettings: () => settings })
-  const result = await request(app, '/api/contact', {
-    method: 'POST', headers: { origin: 'https://example.test', 'content-type': 'application/json' },
-    body: JSON.stringify(contact),
+test('registro privado é cifrado e exige configuração válida', async () => {
+  assert.equal(recordingConfigured({}), false)
+  assert.equal(recordingConfigured({ ...environment, CONTACT_RECORD_KEY: 'invalid' }), false)
+  assert.equal(recordingConfigured({ ...environment, CONTACT_RECORD_RETENTION_DAYS: '0' }), false)
+  let stored
+  await storeContactRecord(contact, { environment, putBlob: async (path, body, options) => {
+    stored = { path, body, options }
+  } })
+  assert.match(stored.path, /^contact-records\/[0-9a-f-]+\.enc$/)
+  assert.equal(stored.options.access, 'private')
+  assert.equal(stored.options.allowOverwrite, false)
+  assert.equal(stored.options.ttlDays, 30)
+  for (const value of Object.values(contact)) assert.ok(!stored.body.includes(value))
+  const decoded = decryptContactRecord(stored.body, environment)
+  for (const [key, value] of Object.entries(contact)) assert.equal(decoded[key], value)
+  const tampered = JSON.parse(stored.body)
+  tampered.tag = Buffer.alloc(16).toString('base64')
+  assert.throws(() => decryptContactRecord(JSON.stringify(tampered), environment))
+})
+
+test('registro valida no servidor, restringe origem e só confirma após persistir', async () => {
+  let saved
+  const app = createApiApp({ getSettings: () => settings, saveRecord: async (value) => { saved = value } })
+  const post = (data, origin = 'https://example.test') => request(app, '/api/contact', {
+    method: 'POST', headers: { origin, 'content-type': 'application/json' }, body: JSON.stringify(data),
   })
-  assert.equal(result.status, 404)
+  assert.equal((await post({ ...contact, cpf: '11111111111' })).status, 400)
+  assert.equal((await post(contact, 'https://evil.test')).status, 403)
+  const result = await post({ ...contact, telefone: 'não deve ser salvo' })
+  assert.equal(result.status, 201)
+  assert.deepEqual(saved, { ...contact, cpf: '12345678909' })
+  assert.doesNotMatch(result.wire, /12345678909|visitor@example/)
+  const unavailable = createApiApp({ getSettings: () => ({ recordingEnabled: true }), saveRecord: async () => { throw new Error('secret') } })
+  const failed = await request(unavailable, '/api/contact', {
+    method: 'POST', headers: { origin: 'https://example.test', 'content-type': 'application/json' }, body: JSON.stringify(contact),
+  })
+  assert.equal(failed.status, 503)
+  assert.doesNotMatch(failed.wire, /secret/)
 })
 
 test('entradas da Vercel exportam a API Express', async () => {
-  for (const entry of ['contact-config', 'health']) {
+  for (const entry of ['contact', 'contact-config', 'health']) {
     const { default: app } = await import(`../../api/${entry}.js`)
     assert.equal(typeof app, 'function')
     assert.equal((await request(app, '/api/health')).status, 200)

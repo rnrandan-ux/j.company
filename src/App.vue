@@ -25,7 +25,7 @@ async function fecharMenuComEscape() {
     <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
     <header class="header" @keydown.esc="fecharMenuComEscape">
       <RouterLink :to="{ name: 'home', hash: '#inicio' }" class="brand-link" aria-label="Juri Company — início" @click="fecharMenu">
-        <BrandMark />
+        <BrandMark compact />
       </RouterLink>
 
       <button
@@ -44,7 +44,6 @@ async function fecharMenuComEscape() {
         <RouterLink :to="{ name: 'home', hash: '#inicio' }" @click="fecharMenu">Início</RouterLink>
         <RouterLink :to="{ name: 'home', hash: '#sobre' }" @click="fecharMenu">O escritório</RouterLink>
         <RouterLink :to="{ name: 'home', hash: '#areas' }" @click="fecharMenu">Áreas de atuação</RouterLink>
-        <RouterLink :to="{ name: 'home', hash: '#equipe' }" @click="fecharMenu">Equipe</RouterLink>
         <RouterLink :to="{ name: 'home', hash: '#contato' }" class="nav-contact" @click="fecharMenu">Contato <span aria-hidden="true">↗</span></RouterLink>
       </nav>
     </header>
@@ -64,7 +63,6 @@ async function fecharMenuComEscape() {
           <RouterLink :to="{ name: 'home', hash: '#inicio' }">Início</RouterLink>
           <RouterLink :to="{ name: 'home', hash: '#sobre' }">O escritório</RouterLink>
           <RouterLink :to="{ name: 'home', hash: '#areas' }">Áreas de atuação</RouterLink>
-          <RouterLink :to="{ name: 'home', hash: '#equipe' }">Equipe</RouterLink>
           <RouterLink :to="{ name: 'home', hash: '#contato' }">Contato</RouterLink>
         </nav>
         <div class="footer-contact">

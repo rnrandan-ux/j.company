@@ -3,7 +3,6 @@ import { RouterLink } from 'vue-router'
 import HeroArchitecture from '../components/HeroArchitecture.vue'
 import AboutSection from '../components/AboutSection.vue'
 import PracticeAreas from '../components/PracticeAreas.vue'
-import TeamSection from '../components/TeamSection.vue'
 import ContactSection from '../components/ContactSection.vue'
 </script>
 
@@ -13,7 +12,7 @@ import ContactSection from '../components/ContactSection.vue'
       <div class="hero-inner">
         <div class="hero-content">
           <p class="eyebrow">Juri Company <span aria-hidden="true">/</span> Advocacia</p>
-          <h1 id="inicio-titulo">Direito com clareza.<br /><em>Atuação com critério.</em></h1>
+          <h1 id="inicio-titulo"><span>Direito com clareza.</span><br /><em>Atuação com critério.</em></h1>
           <p class="hero-intro">Orientação jurídica com escuta, análise cuidadosa e comunicação clara.</p>
           <RouterLink :to="{ name: 'home', hash: '#contato' }" class="hero-action">
             Fale com o escritório <span aria-hidden="true">↗</span>
@@ -33,15 +32,6 @@ import ContactSection from '../components/ContactSection.vue'
 
     <AboutSection />
     <PracticeAreas />
-    <TeamSection />
-
-    <section class="editorial-band" aria-label="Princípio institucional">
-      <div class="band-inner">
-        <span>Juri Company</span>
-        <p>Escuta, análise e <em>responsabilidade.</em></p>
-      </div>
-    </section>
-
     <ContactSection />
   </main>
 </template>
@@ -61,8 +51,8 @@ import ContactSection from '../components/ContactSection.vue'
   max-width: var(--content-width);
   margin: 0 auto;
 }
-.hero-content { padding: var(--space-4) 0; }
-.eyebrow, figcaption, .band-inner > span {
+.hero-content { min-width: 0; padding: var(--space-4) 0; container-type: inline-size; }
+.eyebrow, figcaption {
   font-size: 0.7rem;
   font-weight: 600;
   letter-spacing: 0.16em;
@@ -83,11 +73,13 @@ import ContactSection from '../components/ContactSection.vue'
 }
 .hero h1 {
   color: var(--color-on-dark);
-  font-size: clamp(2.8rem, 5.1vw, 5.7rem);
+  font-size: clamp(2rem, 4.5vw, 5rem);
+  font-size: clamp(1.6rem, 10cqw, 5.5rem);
   font-weight: 500;
-  letter-spacing: -0.045em;
-  line-height: 1.01;
+  letter-spacing: -0.035em;
+  line-height: 1.08;
 }
+.hero h1 span, .hero h1 em { white-space: nowrap; }
 .hero h1 em { color: var(--color-sage-light); font-weight: 500; }
 .hero-intro {
   max-width: 30rem;
@@ -155,26 +147,6 @@ figcaption span:first-child::before {
   background: var(--color-champagne);
   content: '';
 }
-.editorial-band {
-  padding: clamp(1rem, 2vw, 1.75rem) var(--page-gutter);
-  background: var(--color-forest-panel);
-  color: var(--color-on-dark);
-}
-.band-inner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  max-width: var(--content-width);
-  margin: 0 auto;
-}
-.band-inner > span { color: var(--color-sage-light); }
-.band-inner p {
-  font-family: var(--font-heading);
-  font-size: clamp(1.8rem, 3.5vw, 3.5rem);
-  line-height: 1.1;
-}
-.band-inner em { color: var(--color-sage-light); }
 @media (max-width: 56rem) {
   .hero-inner { gap: var(--content-gap); }
   .hero-secondary { display: flex; width: fit-content; margin: var(--space-2) 0 0; }
@@ -183,8 +155,6 @@ figcaption span:first-child::before {
   .hero-inner { grid-template-columns: 1fr; gap: var(--space-4); }
   .hero-content { padding: 0; }
   .hero-secondary { margin-top: var(--space-1); }
-  .hero h1 { font-size: clamp(2.65rem, 10vw, 4.5rem); }
   .art-frame { height: auto; aspect-ratio: 1.5; }
-  .band-inner { align-items: start; flex-direction: column; }
 }
 </style>
